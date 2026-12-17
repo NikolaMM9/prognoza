@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="sr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prognoze utakmica</title>
+<meta name="claude:search" content="Sajt sa prognozama fudbalskih utakmica: šanse za pobedu, predviđen tačan rezultat, GG/NG, 3+ i ostale igre za svaku utakmicu. Ima tiket dana, statistiku pogodaka i tabele liga. Izgleda kao noćni stadion sa zelenim terenom i semaforom; slično tipsterskim i betting prediction sajtovima.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#06251a;--bg2:#0a3324;--card:#0e3b2a;--card2:#124a35;--line:#1f5a43;--ink:#f2f7f3;--mute:#a9c4b6;--acc:#ffe14d;--win:#4ee08a;--draw:#9fb8ff;--loss:#ff6b6b;--chalk:rgba(255,255,255,.14)}
+:root[data-theme=light]{color-scheme:light;--bg:#f4f8f5;--bg2:#e6f0ea;--card:#ffffff;--card2:#eef5f0;--line:#cfe0d6;--ink:#0b2117;--mute:#4d6a5b;--acc:#0f7a4a;--win:#138a4a;--draw:#3d5fd6;--loss:#d33a3a;--chalk:rgba(11,33,23,.1)}
+@media(prefers-color-scheme:light){:root:not([data-theme=dark]){color-scheme:light;--bg:#f4f8f5;--bg2:#e6f0ea;--card:#ffffff;--card2:#eef5f0;--line:#cfe0d6;--ink:#0b2117;--mute:#4d6a5b;--acc:#0f7a4a;--win:#138a4a;--draw:#3d5fd6;--loss:#d33a3a;--chalk:rgba(11,33,23,.1)}}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.num{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0}
+h1{font-size:clamp(34px,5vw,52px);font-weight:800}
+h2{font-size:clamp(26px,3.4vw,36px);font-weight:700}
+h3{font-size:20px;font-weight:700}
+button{font:inherit;color:inherit;cursor:pointer}
+input,select{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-height:44px}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding-inline:max(16px,4vw)}
+.mute{color:var(--mute)}
+.scroll{overflow-x:auto}
+
+/* zaglavlje */
+header{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.top{display:flex;align-items:center;gap:16px;min-height:64px;flex-wrap:wrap;padding-block:8px}
+.brand{display:flex;align-items:center;gap:10px;font:800 24px "Barlow Condensed",sans-serif;margin-right:auto}
+.brand svg{width:34px;height:34px}
+nav{display:flex;gap:4px;overflow-x:auto}
+nav a{flex:none;color:var(--mute);text-decoration:none;font-weight:600;padding:10px 14px;border-radius:999px;transition:.2s}
+nav a:hover{color:var(--ink)}
+nav a[aria-current]{background:var(--acc);color:var(--bg)}
+
+/* hero */
+.hero{background:linear-gradient(180deg,var(--bg2),var(--bg));border-bottom:1px solid var(--line)}
+.hgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:clamp(20px,4vw,56px);align-items:center;padding-block:clamp(24px,4vw,48px)}
+.hero p{max-width:52ch}
+.kpis{display:flex;gap:18px 26px;flex-wrap:wrap;margin-top:22px}
+.kpi .num{font-size:38px;font-weight:800;color:var(--acc)}
+.kpi span{display:block;font-size:14px;color:var(--mute)}
+.pitch{position:relative;border-radius:22px;overflow:hidden;aspect-ratio:16/10;background:repeating-linear-gradient(90deg,#14694a 0 10%,#11603f 10% 20%);box-shadow:0 30px 60px -30px #000a;cursor:pointer}
+.pitch svg.lines{position:absolute;inset:0;width:100%;height:100%}
+.pitch .ov{position:absolute;inset:0;display:grid;grid-template-rows:auto 1fr auto;padding:clamp(14px,3vw,28px);color:#fff}
+.pitch .tag{justify-self:start;background:#ffe14d;color:#06251a;font-weight:700;border-radius:999px;padding:4px 12px;font-size:14px}
+.duel{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;text-align:center}
+.duel b{display:block;font:700 clamp(18px,2.6vw,26px) "Barlow Condensed",sans-serif}
+.score{font:800 clamp(46px,8vw,84px)/1 "Barlow Condensed",sans-serif;background:#06251ae6;border-radius:16px;padding:6px 18px;letter-spacing:2px}
+.score small{display:block;font:600 13px Barlow,sans-serif;letter-spacing:0;color:#cfe8da}
+.crest{width:clamp(44px,7vw,68px);height:clamp(44px,7vw,68px);border-radius:50%;display:grid;place-items:center;margin:0 auto 8px;font:800 20px "Barlow Condensed",sans-serif;color:#fff;border:3px solid #fff6;box-shadow:0 8px 18px #0006}
+.ball{position:absolute;width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff,#ddd 60%,#999);box-shadow:0 6px 8px #0005;animation:roll 6s ease-in-out infinite}
+@keyframes roll{0%{left:12%;top:70%}35%{left:48%;top:46%}65%{left:80%;top:62%}100%{left:12%;top:70%}}
+
+/* bar 1X2 */
+.bar{display:flex;height:10px;border-radius:99px;overflow:hidden;background:var(--chalk)}
+.bar i{display:block;height:100%;transform-origin:left;animation:grow .9s cubic-bezier(.2,.8,.2,1) both}
+.bar .h{background:var(--win)}.bar .d{background:var(--draw)}.bar .a{background:var(--loss)}
+@keyframes grow{from{transform:scaleX(0)}}
+.pcts{display:flex;justify-content:space-between;font-size:14px;margin-top:6px;font-weight:600}
+.pitch .bar{height:12px;background:#ffffff33}
+.pitch .pcts{color:#fff}
+
+/* sekcije */
+section{padding-block:clamp(24px,4vw,44px)}
+.sechead{display:flex;flex-wrap:wrap;align-items:end;gap:12px 20px;margin-bottom:18px}
+.sechead p{margin:0}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
+.chip{flex:none;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:9px 14px;min-height:44px;font-weight:600;transition:.2s}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.filters{display:grid;gap:10px;margin-bottom:20px}
+.search{max-width:320px;width:100%}
+
+/* kartice utakmica */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:14px}
+.mc{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;text-align:left;width:100%;display:grid;gap:12px;transition:transform .25s,box-shadow .25s,border-color .25s;animation:rise .5s both;animation-delay:calc(var(--i)*40ms)}
+.mc:hover{transform:translateY(-4px);box-shadow:0 18px 30px -18px #000c;border-color:var(--acc)}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}}
+.mhead{display:flex;justify-content:space-between;font-size:14px;color:var(--mute)}
+.teams{display:grid;grid-template-columns:1fr auto;gap:6px 12px;align-items:center}
+.tm{display:flex;align-items:center;gap:10px;font-weight:600}
+.tm .crest{width:30px;height:30px;font-size:13px;margin:0;border-width:2px;box-shadow:none;flex:none}
+.tm span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ps{grid-row:span 2;font:800 34px "Barlow Condensed",sans-serif;background:var(--card2);border-radius:12px;padding:4px 12px;text-align:center}
+.ps small{display:block;font:500 12px Barlow,sans-serif;color:var(--mute)}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.t{font-size:13px;font-weight:600;border-radius:8px;padding:3px 8px;background:var(--card2)}
+.t.acc{background:var(--acc);color:var(--bg)}
+.empty{padding:40px;text-align:center;border:1px dashed var(--line);border-radius:18px}
+
+/* detalji */
+dialog{border:0;padding:0;background:transparent;color:var(--ink);max-width:min(940px,100%);width:100%;max-height:100%;margin:auto 0 0 auto;height:100%}
+dialog::backdrop{background:#000a;backdrop-filter:blur(3px)}
+dialog[open] .panel{animation:slide .35s cubic-bezier(.2,.8,.2,1)}
+@keyframes slide{from{transform:translateX(40px);opacity:0}}
+.panel{background:var(--bg);min-height:100%;border-left:1px solid var(--line);padding:0 0 40px}
+.phead{position:sticky;top:0;z-index:2;background:var(--bg2);padding:16px max(16px,3vw);border-bottom:1px solid var(--line)}
+.close{float:right;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--card);font-size:22px}
+.pbody{padding:20px max(16px,3vw);display:grid;gap:18px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+.box h3{margin-bottom:12px}
+.mk{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,190px),1fr));gap:8px}
+.m{display:grid;grid-template-columns:1fr auto;gap:2px 8px;background:var(--card2);border-radius:12px;padding:10px 12px;position:relative;overflow:hidden}
+.m .fill{position:absolute;inset:0 auto 0 0;background:var(--chalk);transform-origin:left;animation:grow 1s both}
+.m b,.m span,.m em{position:relative}
+.m b{font-weight:700}
+.m span{font:700 20px "Barlow Condensed",sans-serif;text-align:right}
+.m em{font-style:normal;font-size:13px;color:var(--mute);grid-column:span 2}
+.m.hot{outline:2px solid var(--acc)}
+.yn{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:10px}
+.ynr{background:var(--card2);border-radius:12px;padding:12px}
+.ynr .bar{height:14px;margin-top:8px}
+.ynr .bar .y{background:var(--win)}.ynr .bar .n{background:var(--loss)}
+.dist{display:flex;align-items:end;gap:6px;height:120px}
+.dist div{flex:1;display:grid;align-content:end;text-align:center;font-size:13px;height:100%}
+.dist i{display:block;background:var(--win);border-radius:6px 6px 0 0;animation:up .9s both;transform-origin:bottom}
+@keyframes up{from{transform:scaleY(0)}}
+.heat{display:grid;grid-template-columns:auto repeat(6,minmax(0,1fr));gap:3px;font-size:13px;text-align:center}
+.heat div{padding:6px 0;border-radius:6px}
+.form{display:flex;gap:4px}
+.form i{width:26px;height:26px;border-radius:6px;display:grid;place-items:center;font:700 13px Barlow;font-style:normal;color:#06251a}
+.form .W{background:var(--win)}.form .D{background:var(--draw)}.form .L{background:var(--loss)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px}
+.rows div{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--line);font-size:15px}
+.rows div:last-child{border:0}
+.ev{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.ev input{width:110px}
+.pos{color:var(--win);font-weight:700}.neg{color:var(--loss);font-weight:700}
+
+/* tiket */
+.tgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:20px}
+.slip{background:#fbfaf3;color:#14231b;border-radius:16px;padding:22px;position:relative;box-shadow:0 30px 50px -30px #000;animation:rise .6s both;--i:2}
+.slip::before,.slip::after{content:"";position:absolute;left:0;right:0;height:12px;background:radial-gradient(circle at 8px 0,transparent 7px,#fbfaf3 8px) 0 0/16px 12px repeat-x}
+.slip::before{top:-11px;transform:scaleY(-1)}.slip::after{bottom:-11px}
+.slip h3{font-size:28px}
+.slip .badge{display:inline-block;background:#06251a;color:#ffe14d;border-radius:8px;padding:3px 10px;font-weight:700;font-size:14px;margin-bottom:8px}
+.pick{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:12px 0;border-bottom:1px dashed #14231b40;align-items:center}
+.pick small{color:#4a5e53}
+.pick .o{font:800 22px "Barlow Condensed",sans-serif;text-align:right}
+.pick input{width:84px;background:#fff;color:#14231b;border-color:#c9d3cc;min-height:40px;padding:6px 8px}
+.tot{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px}
+.tot div{background:#06251a;color:#fff;border-radius:12px;padding:10px;text-align:center}
+.tot b{display:block;font:800 26px "Barlow Condensed",sans-serif;color:#ffe14d}
+.tot span{font-size:13px}
+.slip .rowi{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}
+.slip select,.slip .rowi input{background:#fff;color:#14231b;border-color:#c9d3cc}
+.slip .note{font-size:14px;margin:12px 0 0;color:#33463c}
+
+/* pogodci */
+.big{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:14px}
+.ring{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;display:grid;justify-items:center;text-align:center;gap:4px}
+.ring svg{width:110px;height:110px;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:10}
+.ring .bg{stroke:var(--chalk)}.ring .fg{stroke:var(--acc);stroke-linecap:round;transition:stroke-dashoffset 1.4s cubic-bezier(.2,.8,.2,1)}
+.ring .num{font-size:32px;margin-top:-76px;margin-bottom:38px}
+.ring small{color:var(--mute);font-size:13px}
+.hbars>div{display:grid;grid-template-columns:8em 1fr 4em;gap:10px;align-items:center;padding:6px 0;font-size:15px}
+.hbars .bar{height:14px}.hbars .bar i{background:var(--acc)}
+.trend{display:flex;align-items:end;gap:4px;height:140px;padding-top:10px}
+.trend div{flex:1;background:var(--acc);border-radius:4px 4px 0 0;min-height:3px;animation:up .8s both;transform-origin:bottom;position:relative}
+.res{display:grid;gap:6px}
+.res div{display:grid;grid-template-columns:5.5em 1fr auto auto;gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:15px}
+.ok{color:var(--win);font-weight:800}.no{color:var(--loss);font-weight:800}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;padding:3px;background:var(--card)}
+.seg button{border:0;background:none;border-radius:999px;padding:8px 16px;min-height:40px;font-weight:600}
+.seg button[aria-pressed=true]{background:var(--acc);color:var(--bg)}
+
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:8px 10px;text-align:right;border-bottom:1px solid var(--line)}
+th:nth-child(2),td:nth-child(2){text-align:left}
+th{color:var(--mute);font-weight:600}
+.lt{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px}
+
+.about{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px}
+.about p{margin:0 0 10px}
+footer{border-top:1px solid var(--line);padding-block:24px;font-size:14px;color:var(--mute)}
+.loader{display:grid;place-items:center;min-height:50vh;gap:12px}
+.loader .b2{width:36px;height:36px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff,#ccc 60%,#888);animation:bounce .7s cubic-bezier(.5,0,.5,1) infinite alternate}
+@keyframes bounce{to{transform:translateY(-40px)}}
+[hidden]{display:none!important}
+@media(max-width:820px){.hgrid{grid-template-columns:1fr}.pitch{aspect-ratio:4/3}}
+@media(max-width:600px){table{font-size:13px}.res div{grid-template-columns:1fr auto auto}.res div span:first-child{display:none}.tot b{font-size:22px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap top">
+    <div class="brand"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18" fill="#ffe14d"/><path d="M20 9l7 5-3 8h-8l-3-8z" fill="#06251a"/><path d="M13 14l-6 3m20-3 6 3M16 22l-4 7m12-7 4 7" stroke="#06251a" stroke-width="2.5"/></svg>Prognoza</div>
+    <nav id="nav">
+      <a href="#prognoze">Prognoze</a><a href="#tiket">Tiket dana</a><a href="#pogodci">Pogodci</a><a href="#tabele">Tabele</a><a href="#model">O modelu</a>
+    </nav>
+  </div>
+</header>
+
+<div id="load" class="loader"><div class="b2"></div><p class="mute" id="loadmsg">Učitavam prognoze…</p></div>
+
+<main id="app" hidden>
+  <div class="hero">
+    <div class="wrap hgrid">
+      <div>
+        <h1 id="htitle">Prognoze za danas</h1>
+        <p class="mute" id="hsub"></p>
+        <div class="kpis" id="kpis"></div>
+      </div>
+      <div class="pitch" id="feat" role="button" tabindex="0" aria-label="Otvori utakmicu dana">
+        <svg class="lines" viewBox="0 0 160 100" preserveAspectRatio="none" aria-hidden="true" fill="none" stroke="#ffffff59" stroke-width=".6"><rect x="4" y="4" width="152" height="92"/><line x1="80" y1="4" x2="80" y2="96"/><circle cx="80" cy="50" r="13"/><rect x="4" y="28" width="22" height="44"/><rect x="134" y="28" width="22" height="44"/><rect x="4" y="40" width="8" height="20"/><rect x="148" y="40" width="8" height="20"/></svg>
+        <div class="ball" aria-hidden="true"></div>
+        <div class="ov" id="featov"></div>
+      </div>
+    </div>
+  </div>
+
+  <section id="v-prognoze" class="wrap view">
+    <div class="sechead"><h2>Prognoze</h2><p class="mute" id="pcount"></p></div>
+    <div class="filters">
+      <div class="chips" id="days" role="group" aria-label="Dan"></div>
+      <div class="chips" id="lgs" role="group" aria-label="Liga"></div>
+      <input id="q" class="search" type="search" placeholder="Pretraži tim…" aria-label="Pretraži tim">
+    </div>
+    <div class="grid" id="list"></div>
+  </section>
+
+  <section id="v-tiket" class="wrap view" hidden>
+    <div class="sechead"><h2>Tiket dana</h2><p class="mute" id="tdate"></p></div>
+    <p class="mute" style="max-width:70ch;margin-top:-6px">Upiši kvote sa svoje kladionice: stranica odmah računa ukupnu kvotu, dobitak i da li je tiket isplativ u odnosu na procenu modela. Kvote se čuvaju samo u tvom pregledaču.</p>
+    <div class="tgrid" id="tickets"></div>
+    <h3 style="margin:34px 0 12px">Prethodni tiketi</h3>
+    <div class="res" id="thist"></div>
+  </section>
+
+  <section id="v-pogodci" class="wrap view" hidden>
+    <div class="sechead"><h2 id="stitle">Koliko pogađamo</h2>
+      <div class="seg" role="group" aria-label="Izvor statistike"><button id="sb-live" aria-pressed="true">Uživo</button><button id="sb-bt" aria-pressed="false">Prošla sezona (test)</button></div>
+    </div>
+    <p class="mute" id="snote" style="margin-top:-6px"></p>
+    <div class="big" id="rings"></div>
+    <div class="two" style="margin-top:20px">
+      <div class="box"><h3>Pogođen ishod (1X2) po ligama</h3><div class="hbars" id="lbars"></div></div>
+      <div class="box" id="trendbox"><h3 id="trendt">Pogođen ishod po danima</h3><div class="trend" id="trend"></div><p class="mute" id="trendn" style="margin:6px 0 0;font-size:14px"></p></div>
+    </div>
+    <h3 style="margin:28px 0 12px" id="rtitle">Poslednji rezultati</h3>
+    <div class="res" id="recent"></div>
+  </section>
+
+  <section id="v-tabele" class="wrap view" hidden>
+    <div class="sechead"><h2>Tabele</h2></div>
+    <div class="chips" id="tlgs" role="group" aria-label="Liga" style="margin-bottom:16px"></div>
+    <div class="lt scroll"><table id="ltab"></table></div>
+  </section>
+
+  <section id="v-model" class="wrap view" hidden>
+    <div class="sechead"><h2>Kako nastaju prognoze</h2></div>
+    <div class="about">
+      <div class="box"><h3>Model</h3><p>Za svaku ligu računamo jačinu napada i odbrane svakog tima iz svih utakmica tekuće i prošle sezone. Novije utakmice nose veću težinu. Iz toga dobijamo očekivane golove (xG) za obe ekipe i verovatnoću svakog rezultata od 0:0 do 10:10 (Poisson / Dixon-Coles).</p><p>Sve igre (1X2, GG, 3+, kombinacije) računaju se iz te iste matrice rezultata, pa su međusobno usklađene.</p></div>
+      <div class="box"><h3>Povrede i forma</h3><p>Kada je uključen API-Football ključ, model svakog dana preuzima povređene i suspendovane igrače i umanjuje očekivane golove tima koji ih ima. Forma i međusobni dueli su prikazani u detaljima svake utakmice.</p></div>
+      <div class="box"><h3>Fer kvota i kladionice</h3><p>Fer kvota = 1 / verovatnoća. Ako kladionica (Mozzart, Meridian, MaxBet, Soccerbet, Admiral, BalkanBet) nudi veću kvotu od fer kvote, tip ima pozitivnu očekivanu vrednost. Upiši kvotu u detaljima utakmice ili na tiketu da vidiš razliku.</p></div>
+      <div class="box"><h3>Automatsko osvežavanje</h3><p>Svako jutro GitHub Actions pokreće skriptu koja preuzima nove rezultate, ponovo računa model, beleži pogotke i objavljuje stranicu. Ne koristi Claude, pa ne troši tokene.</p><p class="mute" id="srcinfo"></p></div>
+      <div class="box" style="border-color:var(--acc)"><h3>Igraj odgovorno</h3><p>Nijedan model ne garantuje dobitak; i najbolji modeli pogađaju ishod u oko 50–55% utakmica. Klađenje je dozvoljeno samo punoletnim licima (18+). Ulaži samo onoliko koliko možeš da izgubiš.</p></div>
+    </div>
+  </section>
+</main>
+
+<footer><div class="wrap" id="foot">Prognoze su statističke procene, ne garancija. 18+ · Igraj odgovorno.</div></footer>
+
+<dialog id="dlg" aria-label="Detalji utakmice"><div class="panel" id="dbody"></div></dialog>
+
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pc = p => Math.round(p * 100) + '%';
+const store = {get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d } catch { return d } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)) } catch {} }};
+const DAYS = ['ned', 'pon', 'uto', 'sre', 'čet', 'pet', 'sub'];
+const MON = ['jan', 'feb', 'mar', 'apr', 'maj', 'jun', 'jul', 'avg', 'sep', 'okt', 'nov', 'dec'];
+const pd = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d) };
+const localISO = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const dlabel = s => { const t = localISO(new Date()), dt = pd(s), tm = new Date(); tm.setDate(tm.getDate() + 1);
+  if (s === t) return 'Danas'; if (s === localISO(tm)) return 'Sutra'; return `${DAYS[dt.getDay()]} ${dt.getDate()}. ${MON[dt.getMonth()]}` };
+const hue = s => { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) % 360; return h };
+const ini = s => s.replace(/[^\p{L}\p{N} ]/gu, '').split(' ').filter(w => w.length > 1 || /\d/.test(w)).slice(0, 2).map(w => w[0]).join('').toUpperCase() || s.slice(0, 2);
+const crest = n => `<div class="crest" style="background:hsl(${hue(n)} 55% 38%)">${esc(ini(n))}</div>`;
+
+let D, BT, state = {day: null, lg: 'all', q: '', tlg: null, sb: 'live'};
+const odds = store.get('kvote', {});
+
+async function getJSON(u) { const r = await fetch(u, {cache: 'no-cache'}); if (!r.ok) throw new Error(u + ' ' + r.status); return r.json() }
+
+function bar(p1, px, p2) {
+  return `<div class="bar"><i class="h" style="width:${p1 * 100}%"></i><i class="d" style="width:${px * 100}%;animation-delay:.1s"></i><i class="a" style="width:${p2 * 100}%;animation-delay:.2s"></i></div>
+  <div class="pcts"><span>1 · ${pc(p1)}</span><span>X · ${pc(px)}</span><span>2 · ${pc(p2)}</span></div>`;
+}
+
+function card(m, i) {
+  const lg = D.leagues[m.league];
+  const conf = m.p[m.fav];
+  return `<button class="mc" data-id="${esc(m.id)}" style="--i:${Math.min(i, 20)}">
+    <div class="mhead"><span>${esc(lg.flag)} ${esc(lg.name)}</span><span>${esc(dlabel(m.date))} · ${esc(m.time || '—')}</span></div>
+    <div class="teams">
+      <div class="tm">${crest(m.home)}<span>${esc(m.home)}</span></div>
+      <div class="ps">${esc(m.exact)}<small>tačan rez.</small></div>
+      <div class="tm">${crest(m.away)}<span>${esc(m.away)}</span></div>
+    </div>
+    ${bar(m.p['1'], m.p.X, m.p['2'])}
+    <div class="tags"><span class="t acc">Tip: ${esc(m.tip.m)} · ${pc(m.tip.p)}</span><span class="t">${m.p.GG >= .5 ? 'GG' : 'NG'} ${pc(Math.max(m.p.GG, m.p.NG))}</span><span class="t">${m.p['3+'] >= .5 ? '3+' : '0-2'} ${pc(Math.max(m.p['3+'], m.p['0-2']))}</span><span class="t">xG ${m.xg[0]}–${m.xg[1]}</span>${m.inj ? '<span class="t">Povrede</span>' : ''}${m.odds && Object.entries(m.odds).some(([k, o]) => m.p[k] >= .4 && m.p[k] * o > 1.05) ? '<span class="t acc">Vrednost</span>' : ''}${conf >= .6 ? '<span class="t">Visoka sigurnost</span>' : ''}</div>
+  </button>`;
+}
+
+function renderList() {
+  const days = [...new Set(D.matches.map(m => m.date))].sort();
+  if (!state.day || !days.includes(state.day)) state.day = days[0];
+  $('#days').innerHTML = days.map(d => `<button class="chip" aria-pressed="${d === state.day}" data-day="${d}">${esc(dlabel(d))} <span class="mute">${D.matches.filter(m => m.date === d).length}</span></button>`).join('') + `<button class="chip" aria-pressed="${state.day === 'all'}" data-day="all">Svi dani</button>`;
+  const lgsUsed = [...new Set(D.matches.map(m => m.league))];
+  $('#lgs').innerHTML = [['all', 'Sve lige'], ...lgsUsed.map(k => [k, D.leagues[k].flag + ' ' + D.leagues[k].name])].map(([k, n]) => `<button class="chip" aria-pressed="${k === state.lg}" data-lg="${k}">${esc(n)}</button>`).join('');
+  const q = state.q.toLowerCase();
+  const list = D.matches.filter(m => (state.day === 'all' || m.date === state.day) && (state.lg === 'all' || m.league === state.lg) && (!q || (m.home + ' ' + m.away).toLowerCase().includes(q)));
+  $('#pcount').textContent = `${list.length} utakmica`;
+  $('#list').innerHTML = list.length ? list.map(card).join('') : `<div class="empty">Nema utakmica za izabrani filter.</div>`;
+}
+
+function featured() {
+  const days = [...new Set(D.matches.map(m => m.date))].sort();
+  const day = days.find(d => D.matches.filter(m => m.date === d).length >= 3) || days[0];
+  const pool = D.matches.filter(m => m.date === day);
+  return pool.sort((a, b) => (b.rating[0] + b.rating[1]) - (a.rating[0] + a.rating[1]))[0];
+}
+
+function renderHero() {
+  const f = featured();
+  const st = D.stats.overall, bt = BT?.overall;
+  const use = st['1X2'][1] >= 20 ? st : bt;
+  const days = [...new Set(D.matches.map(m => m.date))].sort();
+  $('#htitle').textContent = days[0] === D.today ? 'Prognoze za danas' : 'Prognoze za narednih 7 dana';
+  $('#hsub').textContent = `${D.matches.length} utakmica u ${new Set(D.matches.map(m => m.league)).size} liga. Za svaku: šanse za pobedu, tačan rezultat, GG/NG, 3+ i još 20 igara. Ažurirano ${new Date(D.generated).toLocaleString('sr-Latn-RS', {day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit'})}.`;
+  const k = [[use ? pc(use['1X2'][0] / use['1X2'][1]) : '—', 'pogođen ishod' + (use === bt ? ' (test sezona)' : '')], [use ? pc(use.tip[0] / use.tip[1]) : '—', 'pogođen preporučen tip'], [D.tickets.safe ? D.tickets.safe.fair.toFixed(2) : '—', 'fer kvota tiketa dana']];
+  $('#kpis').innerHTML = k.map(([v, l]) => `<div class="kpi"><div class="num">${esc(v)}</div><span>${esc(l)}</span></div>`).join('');
+  if (!f) { $('#feat').hidden = true; return }
+  $('#feat').dataset.id = f.id;
+  $('#featov').innerHTML = `<span class="tag">Utakmica dana · ${esc(dlabel(f.date))} ${esc(f.time)}</span>
+    <div class="duel"><div>${crest(f.home)}<b>${esc(f.home)}</b></div><div class="score">${esc(f.exact.replace(':', '–'))}<small>predviđen rezultat</small></div><div>${crest(f.away)}<b>${esc(f.away)}</b></div></div>
+    <div>${bar(f.p['1'], f.p.X, f.p['2'])}</div>`;
+}
+
+const GROUPS = ['Konačan ishod', 'Dupla šansa', 'Golovi', 'Ukupno golova', 'Timovi', 'Poluvreme', 'Kombinacije'];
+function openMatch(id) {
+  const m = D.matches.find(x => x.id === id); if (!m) return;
+  const lg = D.leagues[m.league];
+  const mk = Object.keys(D.markets);
+  const groups = GROUPS.map(g => `<div class="box"><h3>${esc(g)}</h3><div class="mk">${mk.filter(k => D.groups[k] === g).map(k => `<div class="m ${k === m.tip.m ? 'hot' : ''}"><i class="fill" style="width:${m.p[k] * 100}%"></i><b>${esc(k)}</b><span>${pc(m.p[k])}</span><em>${esc(D.markets[k])} · fer kvota ${(1 / Math.max(m.p[k], .001)).toFixed(2)}${m.odds?.[k] ? ' · tržište ' + m.odds[k].toFixed(2) + (m.p[k] * m.odds[k] > 1.03 ? ' ✓ vrednost' : '') : ''}</em></div>`).join('')}</div></div>`).join('');
+  const yn = [['GG', 'NG', 'Oba tima daju gol'], ['3+', '0-2', 'Ukupno 3 ili više golova'], ['2+', '0-1', 'Ukupno 2 ili više golova'], ['4+', null, 'Ukupno 4 ili više golova']].map(([y, n, t]) => { const p = m.p[y]; return `<div class="ynr"><b>${esc(t)}</b><div class="bar"><i class="y" style="width:${p * 100}%"></i><i class="n" style="width:${(1 - p) * 100}%"></i></div><div class="pcts"><span>DA · ${pc(p)}</span><span>NE · ${pc(1 - p)}</span></div></div>` }).join('');
+  const maxd = Math.max(...m.total_dist);
+  const dist = m.total_dist.map((p, i) => `<div><span>${pc(p)}</span><i style="height:${p / maxd * 80}px;animation-delay:${i * 60}ms"></i><b>${i}${i === 6 ? '+' : ''}</b></div>`).join('');
+  const sc = Object.fromEntries(m.top_scores.map(x => [x.s, x.p]));
+  // matrica iz top rezultata nije dovoljna -> racunaj Poisson iz xG za prikaz
+  const fac = n => n ? n * fac(n - 1) : 1, po = (l, k) => Math.exp(-l) * l ** k / fac(k);
+  let heat = '<div></div>' + [0, 1, 2, 3, 4, 5].map(j => `<div class="mute">${j}</div>`).join('');
+  const cells = []; for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) cells.push(po(m.xg[0], i) * po(m.xg[1], j));
+  const mx = Math.max(...cells);
+  for (let i = 0; i < 6; i++) { heat += `<div class="mute">${i}</div>`; for (let j = 0; j < 6; j++) { const v = sc[`${i}:${j}`] ?? cells[i * 6 + j]; heat += `<div style="background:color-mix(in srgb,var(--acc) ${Math.round(cells[i * 6 + j] / mx * 85)}%,var(--card2))" title="${i}:${j}">${(v * 100).toFixed(1)}</div>` } }
+  const form = (f) => f.length ? `<div class="form">${f.map(x => `<i class="${x.r}" title="${esc((x.h ? 'D ' : 'G ') + x.o + ' ' + x.s + ' (' + x.d + ')')}">${{W: 'P', D: 'N', L: 'I'}[x.r]}</i>`).join('')}</div>` : '<span class="mute">nema podataka</span>';
+  const h2h = m.h2h.length ? m.h2h.map(g => `<div><span class="mute">${esc(g.d)}</span><span>${esc(g.h)} – ${esc(g.a)}</span><b>${esc(g.s)}</b></div>`).join('') : '<div><span class="mute">Nema skorijih međusobnih duela u bazi.</span></div>';
+  const inj = side => m.inj && m.inj[side].length ? m.inj[side].map(p => `<div><span>${esc(p.name)}</span><span class="mute">${esc(p.reason || p.type)}</span></div>`).join('') : `<div><span class="mute">${D.injuries_enabled ? 'Nema prijavljenih' : 'Uključi API-Football ključ za povrede'}</span></div>`;
+  const tipK = m.tip.m, saved = odds[m.id + '|' + tipK] || '';
+  $('#dbody').innerHTML = `<div class="phead"><button class="close" id="dclose" aria-label="Zatvori">×</button><div class="mute">${esc(lg.flag)} ${esc(lg.name)} · ${esc(dlabel(m.date))} ${esc(m.time)}</div><h2>${esc(m.home)} – ${esc(m.away)}</h2></div>
+  <div class="pbody">
+    <div class="box"><div class="duel" style="margin-bottom:14px"><div>${crest(m.home)}<b>${esc(m.home)}</b><span class="mute">${m.pos[0] ? m.pos[0] + '. mesto' : ''}</span></div><div class="score" style="color:#fff">${esc(m.exact.replace(':', '–'))}<small>predviđen rezultat</small></div><div>${crest(m.away)}<b>${esc(m.away)}</b><span class="mute">${m.pos[1] ? m.pos[1] + '. mesto' : ''}</span></div></div>
+    ${bar(m.p['1'], m.p.X, m.p['2'])}
+    <div class="rows" style="margin-top:10px"><div><span>Očekivani golovi (xG)</span><b>${m.xg[0]} – ${m.xg[1]}</b></div><div><span>Rejting snage</span><b>${m.rating[0]} – ${m.rating[1]}</b></div><div><span>Najverovatniji rezultati</span><b>${m.top_scores.slice(0, 4).map(x => esc(x.s) + ' (' + pc(x.p) + ')').join(', ')}</b></div></div></div>
+    <div class="box" style="border-color:var(--acc)"><h3>Preporučen tip: ${esc(tipK)} – ${esc(D.markets[tipK])}</h3>
+      <div class="ev"><span>Verovatnoća <b>${pc(m.tip.p)}</b> · fer kvota <b>${m.tip.fair}</b></span><label for="evq">Kvota kladionice</label><input id="evq" type="number" step="0.01" min="1" inputmode="decimal" value="${esc(saved)}" placeholder="${m.odds?.[tipK] ? esc(m.odds[tipK]) : 'npr. 1.65'}"><span id="evr" class="mute">Upiši kvotu da vidiš isplativost.</span></div></div>
+    <div class="box"><h3>Da / Ne</h3><div class="yn">${yn}</div></div>
+    <div class="two"><div class="box"><h3>Ukupno golova</h3><div class="dist">${dist}</div></div>
+    <div class="box"><h3>Tačan rezultat (%)</h3><div class="scroll"><div class="heat"><div class="mute" style="font-size:12px">D\\G</div>${heat.slice(11)}</div></div></div></div>
+    ${groups}
+    <div class="two"><div class="box"><h3>Forma (poslednjih 5)</h3><div class="rows"><div><span>${esc(m.home)}</span>${form(m.form[0])}</div><div><span>${esc(m.away)}</span>${form(m.form[1])}</div></div><p class="mute" style="font-size:13px;margin:8px 0 0">P pobeda · N nerešeno · I poraz</p></div>
+    <div class="box"><h3>Međusobni dueli</h3><div class="rows">${h2h}</div></div></div>
+    <div class="two"><div class="box"><h3>Povrede · ${esc(m.home)}</h3><div class="rows">${inj('home')}</div></div><div class="box"><h3>Povrede · ${esc(m.away)}</h3><div class="rows">${inj('away')}</div></div></div>
+  </div>`;
+  const evq = $('#evq'), evr = $('#evr');
+  const ev = () => { const o = parseFloat(evq.value); if (!(o > 1)) { evr.className = 'mute'; evr.textContent = 'Upiši kvotu da vidiš isplativost.'; return }
+    const e = m.tip.p * o - 1; evr.className = e > 0 ? 'pos' : 'neg'; evr.textContent = e > 0 ? `Isplativo: +${(e * 100).toFixed(1)}% očekivane vrednosti` : `Neisplativo: ${(e * 100).toFixed(1)}% (kvota je niža od fer)`;
+    odds[m.id + '|' + tipK] = evq.value; store.set('kvote', odds) };
+  evq.addEventListener('input', ev); ev();
+  $('#dclose').onclick = () => $('#dlg').close();
+  $('#dlg').showModal(); $('#dbody').scrollTop = 0;
+}
+
+function renderTickets() {
+  const T = D.tickets, mp = Object.fromEntries(D.matches.map(m => [m.id, m]));
+  const bk = store.get('bk', D.bookmakers[0]), stake = store.get('ulog', 200);
+  const one = (t, title, desc) => {
+    if (!t) return '';
+    return `<div class="slip" data-t="${t.type}"><span class="badge">${esc(title)}</span><h3>${t.picks.length} para · ${esc(dlabel(t.date))}</h3><p class="note">${esc(desc)}</p>
+    ${t.picks.map(x => { const m = mp[x.id]; const key = x.id + '|' + x.m; return `<div class="pick"><div><b>${esc(m ? m.home + ' – ' + m.away : x.id)}</b><br><small>${m?.time ? esc(m.time) + ' · ' : ''}${esc(x.m)} – ${esc(D.markets[x.m])} · ${pc(x.p)}</small></div><div style="display:grid;justify-items:end;gap:4px"><span class="o" title="${x.odds ? 'prosečna kvota tržišta' : 'fer kvota'}">${(x.odds || x.fair).toFixed(2)}</span><input type="number" step="0.01" min="1" inputmode="decimal" aria-label="Kvota kladionice za ${esc(m ? m.home : '')}" data-k="${esc(key)}" id="k-${t.type}-${esc(x.id)}" value="${esc(odds[key] || '')}" placeholder="${x.odds ? esc(x.odds) : 'kvota'}"></div></div>` }).join('')}
+    <div class="rowi"><label for="bk-${t.type}">Kladionica</label><select id="bk-${t.type}" class="bk">${D.bookmakers.map(b => `<option ${b === bk ? 'selected' : ''}>${esc(b)}</option>`).join('')}</select><label for="st-${t.type}">Ulog (din)</label><input id="st-${t.type}" class="stake" type="number" min="10" step="10" value="${esc(stake)}" style="width:110px"></div>
+    <div class="tot"><div><b class="tq">${t.fair.toFixed(2)}</b><span>ukupna kvota</span></div><div><b>${pc(t.prob)}</b><span>šansa za prolaz</span></div><div><b class="tw">—</b><span>dobitak</span></div></div>
+    <p class="note tv"></p></div>`;
+  };
+  $('#tdate').textContent = D.tickets.safe ? dlabel(D.tickets.safe.date) : '';
+  $('#tickets').innerHTML = (one(T.safe, 'Siguran tiket', 'Parovi sa najvećom verovatnoćom; cilj je ukupna kvota oko 3.') + one(T.value, 'Najisplatljiviji tiket', T.value?.market ? 'Parovi gde je prosečna kvota tržišta veća od fer kvote modela, to jest kladionice potcenjuju šansu.' : 'Veća kvota uz parove koje model i dalje vidi kao favorite (42–62%).')) || '<div class="empty">Danas nema dovoljno utakmica za tiket.</div>';
+  const calc = slip => { const t = T[slip.dataset.t]; let q = 1, real = true;
+    t.picks.forEach(x => { const v = parseFloat(odds[x.id + '|' + x.m]); if (v > 1) q *= v; else { q *= x.odds || x.fair; real = false } });
+    const s = parseFloat(slip.querySelector('.stake').value) || 0;
+    slip.querySelector('.tq').textContent = q.toFixed(2);
+    slip.querySelector('.tw').textContent = Math.round(q * s * 0.95).toLocaleString('sr-RS');
+    const e = t.prob * q - 1, tv = slip.querySelector('.tv');
+    tv.textContent = real ? (e > 0 ? `Sa kvotama sa ${slip.querySelector('.bk').value} tiket je isplativ: +${(e * 100).toFixed(1)}% očekivane vrednosti.` : `Sa ovim kvotama tiket nije isplativ (${(e * 100).toFixed(1)}%). Probaj drugu kladionicu.`) : (t.market ? 'Prikazana je prosečna kvota tržišta. ' : 'Prikazana je fer kvota. ') + 'Upiši prave kvote za sve parove da vidiš isplativost i dobitak (sa 5% poreza).';
+  };
+  document.querySelectorAll('.slip').forEach(sl => { calc(sl);
+    sl.addEventListener('input', e => { if (e.target.dataset.k) { odds[e.target.dataset.k] = e.target.value; store.set('kvote', odds) } if (e.target.classList.contains('stake')) store.set('ulog', e.target.value); calc(sl) });
+    sl.querySelector('.bk').addEventListener('change', e => { store.set('bk', e.target.value); calc(sl) }) });
+  const th = D.ticket_history.filter(t => t.status !== 'pending' || t.date !== D.today);
+  $('#thist').innerHTML = th.length ? th.map(t => `<div><span class="mute">${esc(t.date)}</span><span>${t.type === 'safe' ? 'Siguran' : 'Isplativ'} · ${t.picks.length} para</span><span>${t.fair.toFixed(2)}</span><span class="${t.status === 'won' ? 'ok' : t.status === 'lost' ? 'no' : 'mute'}">${{won: 'Prošao', lost: 'Pao', pending: 'Čeka'}[t.status]}</span></div>`).join('')
+    : `<div style="display:block">Istorija tiketa se puni svakog dana.${BT?.tickets ? ` Na prošloj sezoni siguran tiket je prolazio u ${pc(BT.tickets.safe[0] / BT.tickets.safe[1])} dana, a isplativ u ${pc(BT.tickets.value[0] / BT.tickets.value[1])}.` : ''}</div>`;
+}
+
+function renderStats() {
+  const live = state.sb === 'live', S = live ? D.stats : BT;
+  $('#sb-live').setAttribute('aria-pressed', live); $('#sb-bt').setAttribute('aria-pressed', !live);
+  if (!S) { $('#rings').innerHTML = '<div class="empty">Nema podataka.</div>'; return }
+  const o = S.overall, n = o['1X2'][1];
+  const vb = BT?.value_bets;
+  $('#snote').textContent = live ? (n ? `Na osnovu ${n} završenih utakmica od pokretanja.` : 'Još nema završenih utakmica od pokretanja. Pogledaj test na prošloj sezoni.') : `Test: model je za sezonu ${BT.season} pravio prognoze nedelju po nedelju koristeći samo podatke pre te nedelje (${BT.n} utakmica).` + (vb?.n ? ` Pojedinačne „value“ opklade po prosečnim kvotama tržišta: ${vb.n} opklada, ${pc(vb.won / vb.n)} dobitnih, povrat ${vb.roi > 0 ? '+' : ''}${(vb.roi * 100).toFixed(1)}%.` : '');
+  const items = [['1X2', 'Ishod 1X2'], ['tip', 'Preporučen tip'], ['gg', 'GG / NG'], ['ou', '3+ / 0-2'], ['exact', 'Tačan rezultat']];
+  const tk = S.tickets;
+  const rings = items.map(([k, l]) => [l, o[k][0], o[k][1]]);
+  if (tk) rings.push(['Siguran tiket', tk.safe[0], tk.safe[1]]);
+  $('#rings').innerHTML = rings.map(([l, h, t]) => { const r = t ? h / t : 0; return `<div class="ring"><svg viewBox="0 0 120 120"><circle class="bg" cx="60" cy="60" r="50"/><circle class="fg" cx="60" cy="60" r="50" stroke-dasharray="314.16" stroke-dashoffset="314.16" data-r="${r}"/></svg><div class="num" data-v="${r * 100}">0%</div><b>${esc(l)}</b><small>${h} od ${t}</small></div>` }).join('');
+  requestAnimationFrame(() => document.querySelectorAll('.ring .fg').forEach(c => c.style.strokeDashoffset = 314.16 * (1 - c.dataset.r)));
+  document.querySelectorAll('.ring .num').forEach(el => { const v = +el.dataset.v, t0 = performance.now(), step = now => { const k = Math.min(1, (now - t0) / 1200); el.textContent = Math.round(v * (1 - (1 - k) ** 3)) + '%'; if (k < 1) requestAnimationFrame(step) }; requestAnimationFrame(step) });
+  const L = Object.entries(S.leagues).filter(([, v]) => v[1]).sort((a, b) => b[1][0] / b[1][1] - a[1][0] / a[1][1]);
+  $('#lbars').innerHTML = L.length ? L.map(([k, [h, t]]) => `<div><span>${esc(D.leagues[k]?.name || k)}</span><div class="bar"><i style="width:${h / t * 100}%"></i></div><b>${pc(h / t)}</b></div>`).join('') : '<p class="mute">Još nema podataka.</p>';
+  if (live) {
+    $('#trendt').textContent = 'Pogođen ishod po danima';
+    const tr = D.stats.trend;
+    $('#trend').innerHTML = tr.map((d, i) => `<div style="height:${d.n ? d.h / d.n * 100 : 0}%;animation-delay:${i * 30}ms" title="${esc(d.d)}: ${d.h}/${d.n}"></div>`).join('');
+    $('#trendn').textContent = tr.length ? `Poslednjih ${tr.length} dana` : 'Grafikon se puni kako se utakmice završavaju.';
+  } else {
+    $('#trendt').textContent = 'Kalibracija: kada model kaže X%, koliko puta se desi';
+    const C = Object.entries(BT.calibration).filter(([, v]) => v[1] >= 10);
+    $('#trend').innerHTML = C.map(([b, [h, t]]) => `<div style="height:${h / t * 100}%" title="${b * 10}–${b * 10 + 10}%: ${pc(h / t)}"></div>`).join('');
+    $('#trendn').textContent = 'Stubići: ' + C.map(([b, [h, t]]) => `${b * 10}–${+b * 10 + 10}% → ${pc(h / t)}`).join(' · ');
+  }
+  $('#rtitle').hidden = $('#recent').hidden = !live;
+  const mk = r => [r.hit['1X2'], r.hit.tip, r.hit.exact];
+  $('#recent').innerHTML = D.recent.length ? D.recent.slice(0, 40).map(r => `<div><span class="mute">${esc(r.date)}</span><span>${esc(r.home)} – ${esc(r.away)} <b>${esc(r.res.join(':'))}</b><br><small class="mute">Prognoza ${esc(r.fav)} · ${esc(r.exact)} · tip ${esc(r.tip)}</small></span><span class="${r.hit['1X2'] ? 'ok' : 'no'}" title="Ishod">${r.hit['1X2'] ? '✓' : '✗'} 1X2</span><span class="${r.hit.tip ? 'ok' : 'no'}">${r.hit.tip ? '✓' : '✗'} tip</span></div>`).join('') : '<div style="display:block" class="mute">Rezultati se pojavljuju dan posle utakmica.</div>';
+}
+
+function renderTables() {
+  const ks = Object.keys(D.tables);
+  if (!state.tlg) state.tlg = ks[0];
+  $('#tlgs').innerHTML = ks.map(k => `<button class="chip" aria-pressed="${k === state.tlg}" data-tlg="${k}">${esc(D.leagues[k].flag + ' ' + D.leagues[k].name)}</button>`).join('');
+  const rows = D.tables[state.tlg] || [];
+  $('#ltab').innerHTML = `<thead><tr><th>#</th><th>Tim</th><th>U</th><th>P</th><th>N</th><th>I</th><th>Gol</th><th>Bod</th></tr></thead><tbody>${rows.map((r, i) => `<tr><td>${i + 1}</td><td>${esc(r.team)}</td><td>${r.P}</td><td>${r.W}</td><td>${r.D}</td><td>${r.L}</td><td>${r.GF}:${r.GA}</td><td><b>${r.Pts}</b></td></tr>`).join('')}</tbody>`;
+}
+
+function route() {
+  const v = (location.hash.slice(1) || 'prognoze');
+  const ok = ['prognoze', 'tiket', 'pogodci', 'tabele', 'model'].includes(v) ? v : 'prognoze';
+  document.querySelectorAll('.view').forEach(s => s.hidden = s.id !== 'v-' + ok);
+  document.querySelectorAll('#nav a').forEach(a => a.toggleAttribute('aria-current', a.getAttribute('href') === '#' + ok));
+  if (ok === 'pogodci') renderStats();
+  if (location.hash && ok !== 'prognoze') document.getElementById('v-' + ok).scrollIntoView({block: 'start'});
+}
+
+document.addEventListener('click', e => {
+  const c = e.target.closest('[data-id]'); if (c && !e.target.closest('dialog')) return openMatch(c.dataset.id);
+  const d = e.target.closest('[data-day]'); if (d) { state.day = d.dataset.day; return renderList() }
+  const l = e.target.closest('[data-lg]'); if (l) { state.lg = l.dataset.lg; return renderList() }
+  const t = e.target.closest('[data-tlg]'); if (t) { state.tlg = t.dataset.tlg; return renderTables() }
+});
+$('#feat').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openMatch($('#feat').dataset.id) } });
+$('#q').addEventListener('input', e => { state.q = e.target.value; renderList() });
+$('#sb-live').onclick = () => { state.sb = 'live'; renderStats() };
+$('#sb-bt').onclick = () => { state.sb = 'bt'; renderStats() };
+$('#dlg').addEventListener('click', e => { if (e.target.id === 'dlg') $('#dlg').close() });
+addEventListener('hashchange', route);
+
+(async () => {
+  try {
+    [D, BT] = await Promise.all([getJSON('data/predictions.json'), getJSON('data/backtest.json').catch(() => null)]);
+    if (D.stats.overall['1X2'][1] < 20 && BT) state.sb = 'bt';
+    renderHero(); renderList(); renderTickets(); renderTables();
+    $('#srcinfo').textContent = `Izvor podataka: ${D.source}${D.injuries_enabled ? ' + API-Football (povrede)' : ''}. Poslednje ažuriranje: ${D.generated.replace('T', ' ')}.`;
+    $('#load').hidden = true; $('#app').hidden = false; route();
+  } catch (err) {
+    $('#loadmsg').textContent = 'Prognoze nisu dostupne: ' + err.message;
+  }
+})();
+}
+</script>
+</body>
+</html>
